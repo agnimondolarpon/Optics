@@ -4,10 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>আলোক বিজ্ঞান সিমুলেশন</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<meta name="theme-color" content="#F0EEE6">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Source+Serif+4:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style/site.css">
 <style>
   *{box-sizing:border-box}
-  body{font-family:sans-serif;background:#eef2f5;color:#2c3e50;margin:0;padding:10px;text-align:center}
-  h2{color:#1a5276;font-size:18px;margin:4px 0 10px}
+  .app{font-family:sans-serif;color:#2c3e50;padding:14px 10px 24px;text-align:center;background:#eef2f5}
+  .app h2{color:#1a5276;font-size:18px;margin:4px 0 10px}
   .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-width:750px;margin:0 auto 10px}
   .tabs button{background:#34495e;color:#fff;border:none;padding:8px 4px;border-radius:5px;font-size:12px;font-weight:bold}
   .tabs button.active{background:#16a085}
@@ -20,7 +24,9 @@
   .info{background:#fff;border-left:4px solid #16a085;padding:10px 12px;margin:10px auto;max-width:750px;text-align:left;border-radius:5px;font-size:13px;line-height:1.5}
 </style>
 </head>
-<body>
+<body id="top">
+<nav class="nav"><div class="wrap bar"><a class="logo" href="index.html"><img src="assets/logo.svg" alt="" width="40" height="40">Optics Simulator</a><button id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button><div id="menu" class="menu"><a class="nav-link active" href="index.html">Simulator</a><a class="nav-link" href="privacy.html">Privacy</a><a class="nav-link" href="terms.html">Terms</a></div></div></nav>
+<main class="app">
 <h2>আলোক রশ্মি চিত্র সিমুলেশন</h2>
 <div class="tabs">
   <button id="t-convexLens" class="active" onclick="setMode('convexLens')">উত্তল লেন্স</button>
@@ -34,6 +40,7 @@
 <div class="sbox"><span>দূরত্ব (u):</span><input type="range" id="uSl" min="35" max="300" value="240" oninput="onSlide(this.value)"></div>
 <canvas id="c" width="750" height="360"></canvas>
 <div class="info" id="info"></div>
+</main>
 <script>
 const ctx=document.getElementById('c').getContext('2d');
 let mode='convexLens',isInf=false,uVal=240;
@@ -162,6 +169,8 @@ function ap(i){
 function onSlide(v){isInf=false;uVal=+v;document.querySelectorAll('.controls button').forEach(b=>b.classList.remove('active'));draw();}
 setMode('convexLens');
 </script>
+<footer class="footer"><div class="wrap footer-inner"><div><span class="footer-logo">Optics Simulator</span><p>Ray diagrams for lenses and mirrors, made for SSC students.</p></div><div class="links"><a href="https://github.com/agnimondolarpon/Optics" target="_blank" rel="noopener">Source code</a><a href="https://agnimondolarpon.com" target="_blank" rel="noopener">Developer</a><a href="mailto:agnimondolarpon@gmail.com">Email</a></div></div><div class="wrap footer-bottom"><p>&copy; <span id="year">2026</span> Optics Simulator. By AGNI.</p><span class="links"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a></span><a href="#top">Back to top ↑</a></div></footer>
+<script src="script/site.js"></script>
 </body>
 </html>
 
