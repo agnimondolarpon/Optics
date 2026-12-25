@@ -1,13 +1,14 @@
 (function(){
-var lens=document.querySelector("[data-kind]").dataset.kind==="lens",c=$("c"),type=1,inf=false,scale=null,drag=false;
+var lens=document.querySelector("[data-kind]").dataset.kind==="lens",c=$("c"),type=1,inf=false;
 function focal(){if(!type)return Infinity;if(!lens)return type*$("R").value/2;var k=($("nl").value/$("nm").value-1)*2/$("R").value*type;return k?1/k:Infinity}
+function fit(f){$("u").max=isFinite(f)?Math.max(200,Math.ceil(3*Math.abs(f))):200}
 function draw(){
- var u=+$("u").value,h=+$("h").value,f=focal();
+ var f=focal();fit(f);var u=+$("u").value,h=+$("h").value;
  $("Rbox").hidden=!type;$("presets").hidden=!type;
  if(!(u>0&&h>0&&+$("R").value>0))return;
  var v=inf?f:solve(u,f),m=inf?0:-v/u,hi=isFinite(v)&&!inf?m*h:0,side=lens?1:-1,a=isFinite(f)?Math.abs(f):20;
  var s=setup(c),x=s.x;
- if(!drag||!scale)scale={x:1.15*Math.max(inf?0:u,2.2*a,isFinite(v)?Math.min(Math.abs(v),5*a):0),y:1.4*Math.max(h,Math.min(Math.abs(hi),5*h))};
+ var scale={x:1.15*Math.max(inf?0:u,2.2*a,isFinite(v)?Math.min(Math.abs(v),5*a):0),y:1.4*Math.max(h,Math.min(Math.abs(hi),5*h))};
  function P(p,q){return[s.w/2+p/scale.x*s.w/2,s.h/2-q/scale.y*s.h/2]}
  function L(p,q,col,d){path(x,[P(p[0],p[1]),P(q[0],q[1])],col,d)}
  var X=scale.x,Y=scale.y;
@@ -37,8 +38,6 @@ function draw(){
  $("inv").textContent=o.join(" | ")||(!isFinite(f)&&H===h?"যেকোনো দূরত্বে (অবাস্তব, সমান)":"এই দৈর্ঘ্যের বিম্ব সম্ভব নয়।")}
 function press(el){document.querySelectorAll("#presets button").forEach(function(b){b.setAttribute("aria-pressed",b===el)})}
 document.querySelectorAll("#types button").forEach(function(b){b.onclick=function(){type=+b.dataset.v;inf=false;press();document.querySelectorAll("#types button").forEach(function(o){o.setAttribute("aria-pressed",o===b)});draw()}});
-document.querySelectorAll("#presets button").forEach(function(b){b.onclick=function(){inf=b.dataset.p==="inf";var f=Math.abs(focal());if(!isFinite(f))return;if(!inf)$("u").value=+(f*b.dataset.p).toFixed(6);press(b);draw()}});
-document.querySelectorAll("input,select").forEach(function(e){e.oninput=function(){if(e.id!=="H"&&e.id!=="h"){inf=false;press()}draw()}});
-function move(e){if(!drag)return;var r=c.getBoundingClientRect(),p=((e.clientX-r.left)/r.width*2-1)*scale.x;$("u").value=Math.max(1,Math.round(-p));inf=false;press();draw()}
-c.onpointerdown=function(e){drag=true;c.setPointerCapture(e.pointerId)};c.onpointermove=move;c.onpointerup=c.onpointercancel=function(){drag=false;draw()};
+document.querySelectorAll("#presets button").forEach(function(b){b.onclick=function(){inf=b.dataset.p==="inf";var f=Math.abs(focal());if(!isFinite(f))return;if(!inf){fit(f);$("u").value=+(f*b.dataset.p).toFixed(6)}press(b);draw()}});
+document.querySelectorAll("input,select").forEach(function(e){e.oninput=function(){if(e.type==="range")e.value=Math.round(e.value);if(e.id!=="H"&&e.id!=="h"){inf=false;press()}draw()}});
 window.onresize=draw;draw()})();
