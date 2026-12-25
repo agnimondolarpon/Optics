@@ -1,99 +1,44 @@
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  var lens = document.body.dataset.kind === "lens", type = "convex", inf = false;
-  var c = $("c"), x = c.getContext("2d"), view = {};
-  var fmt = function (n) { return isFinite(n) ? (Math.round(n * 10) / 10).toString() : "অসীম"; };
-  function focal() {
-    if (type === "plane") return Infinity;
-    var s = type === "convex" ? 1 : -1;
-    if (!lens) return -s * +$("R").value / 2;
-    var k = (+$("nl").value / +$("nm").value - 1) * 2 / +$("R").value * s;
-    return k ? 1 / k : Infinity;
-  }
-  function line(a, b, col, dash) {
-    x.strokeStyle = col; x.setLineDash(dash ? [6, 5] : []); x.beginPath(); x.moveTo(view.X(a[0]), view.Y(a[1])); x.lineTo(view.X(b[0]), view.Y(b[1])); x.stroke();
-  }
-  function arrow(px, h, col, label, dash) {
-    var d = h < 0 ? -1 : 1, a = view.X(px), t = view.Y(h);
-    line([px, 0], [px, h], col, dash);
-    x.fillStyle = col; x.beginPath(); x.moveTo(a, t); x.lineTo(a - 6, t + 10 * d); x.lineTo(a + 6, t + 10 * d); x.fill();
-    x.fillText(label, a + 8, t + 4);
-  }
-  function draw() {
-    var u = +$("u").value, h = +$("h").value, f = focal(), r = solve(inf ? Infinity : u, f, h);
-    var W = c.clientWidth, H = c.clientHeight, k = window.devicePixelRatio || 1;
-    c.width = W * k; c.height = H * k; x.setTransform(k, 0, 0, k, 0, 0); x.lineWidth = 2; x.font = "13px Figtree,sans-serif";
-    var af = isFinite(f) ? Math.abs(f) : 20;
-    var xm = 1.15 * Math.max(u, 2.2 * af, isFinite(r.v) ? Math.min(Math.abs(r.v), 4 * u + 2 * af) : 0);
-    var ym = 1.4 * Math.max(h, isFinite(r.hi) ? Math.min(Math.abs(r.hi), 5 * h) : 0);
-    view = { X: function (a) { return W / 2 + a / xm * W / 2; }, Y: function (b) { return H / 2 - b / ym * H / 2; }, xm: xm };
-    line([-xm, 0], [xm, 0], "#D1CFC5");
-    var top = ym * 0.85;
-    x.lineWidth = 3;
-    if (type === "plane") line([0, -top], [0, top], "#141413");
-    else {
-      var bulge = (type === "convex" ? 1 : -1) * 14;
-      x.strokeStyle = "#141413"; x.setLineDash([]);
-      [-1, 1].forEach(function (s) {
-        if (!lens && s > 0) return;
-        var edge = lens ? (type === "convex" ? 0 : 14) : (type === "convex" ? -14 : 14);
-        var mid = lens ? bulge + edge : 0;
-        x.beginPath(); x.moveTo(W / 2 + s * edge, view.Y(top));
-        x.quadraticCurveTo(W / 2 + s * (2 * mid - edge), H / 2, W / 2 + s * edge, view.Y(-top)); x.stroke();
-      });
-      x.fillStyle = "#5E5D59";
-      if (isFinite(f)) [[af, "F"], [2 * af, lens ? "2F" : "C"]].forEach(function (p) {
-        [-1, 1].forEach(function (s) {
-          if (!lens && s !== (type === "concave" ? -1 : 1)) return;
-          x.fillRect(view.X(s * p[0]) - 2, H / 2 - 3, 4, 6); x.fillText(p[1], view.X(s * p[0]) - 6, H / 2 + 18);
-        });
-      });
-    }
-    x.lineWidth = 1.6;
-    var I = isFinite(r.v) ? [lens ? r.v : -r.v, r.hi] : null, side = lens ? 1 : -1;
-    var ys = [h, 0, type === "plane" || !isFinite(f) || Math.abs(u - f) < 0.5 ? h / 2 : -h * f / (u - f)];
-    if (inf) ys = [h, 0, -h];
-    ys.forEach(function (y, n) {
-      if (Math.abs(y) > ym) return;
-      var P = [0, y], col = ["#C15F3C", "#2E7D6B", "#6B5B95"][n];
-      line(inf ? [-xm, y] : [-u, h], P, col);
-      var d = !I ? [side * u, -h] : r.v > 0 ? [I[0], I[1] - y] : [-I[0], y - I[1]];
-      var t = d[0] ? xm / Math.abs(d[0]) : 0;
-      line(P, [d[0] * t, y + d[1] * t], col);
-      if (I && r.v < 0) line(P, I, col, true);
-    });
-    x.lineWidth = 3;
-    if (!inf) arrow(-u, h, "#141413", "বস্তু");
-    if (I) { if (Math.abs(r.hi) > 0.05) arrow(I[0], r.hi, "#C15F3C", "বিম্ব", r.v < 0); else { x.fillStyle = "#C15F3C"; x.beginPath(); x.arc(view.X(I[0]), view.Y(0), 5, 0, 7); x.fill(); } }
-    var nature = !I ? "বিম্ব অসীমে গঠিত" : (r.v > 0 ? "বাস্তব" : "অবাস্তব") + (inf ? ", অত্যন্ত খর্বিত (বিন্দুবৎ)" : (r.m < 0 ? ", উল্টো" : ", সোজা") + (Math.abs(Math.abs(r.m) - 1) < 0.02 ? ", সমান আকার" : Math.abs(r.m) > 1 ? ", বিবর্ধিত" : ", খর্বিত"));
-    var rows = [["বস্তুর দূরত্ব u", inf ? "অসীম" : fmt(u) + " cm"], ["ফোকাস দূরত্ব f", fmt(f) + (isFinite(f) ? " cm" : "")], ["বিম্বের দূরত্ব v", fmt(r.v) + (I ? " cm" : "")], ["বিম্বের দৈর্ঘ্য", I ? fmt(Math.abs(r.hi)) + " cm" : "অসীম"], ["বিবর্ধন |m|", I ? (Math.round(Math.abs(r.m) * 100) / 100) : "অসীম"], ["প্রকৃতি", nature]];
-    if (lens) rows.push(["ক্ষমতা P", isFinite(f) ? (Math.round(10000 / f) / 100) + " D" : "0 D"]);
-    $("out").innerHTML = rows.map(function (a) { return '<div class="box"><small>' + a[0] + "</small><h3>" + a[1] + "</h3></div>"; }).join("");
-    $("uv").textContent = u; $("hv").textContent = h; if (type !== "plane") $("Rv").textContent = $("R").value;
-  }
-  function press(sel, el) { document.querySelectorAll(sel + " button").forEach(function (b) { b.setAttribute("aria-pressed", b === el); }); }
-  document.querySelectorAll("#types button").forEach(function (b) { b.onclick = function () { type = b.dataset.t; press("#types", b); draw(); }; });
-  document.querySelectorAll("#presets button").forEach(function (b) {
-    b.onclick = function () {
-      var f = Math.abs(focal()); if (!isFinite(f)) f = 20;
-      inf = b.dataset.p === "inf";
-      if (!inf) $("u").value = Math.round(f * +b.dataset.p);
-      press("#presets", b); draw();
-    };
-  });
-  ["u", "h", "R", "nl", "nm"].forEach(function (id) { if ($(id)) $(id).addEventListener("input", function () { if (id === "u") inf = false; press("#presets"); draw(); }); });
-  var drag = false;
-  function move(e) { if (!drag) return; var b = c.getBoundingClientRect(), a = ((e.clientX - b.left) / b.width * 2 - 1) * view.xm; $("u").value = Math.round(-a); inf = false; press("#presets"); draw(); }
-  c.onpointerdown = function (e) { drag = true; c.setPointerCapture(e.pointerId); };
-  c.onpointermove = move; c.onpointerup = c.onpointercancel = function () { drag = false; };
-  if ($("ai")) {
-    var snell = function () {
-      var i = +$("ai").value, n1 = +$("s1").value, n2 = +$("s2").value, r = refract(i, n1, n2);
-      $("sn").innerHTML = "আপতন কোণ <b>" + i + "°</b> → " + (r === null ? "<b>পূর্ণ অভ্যন্তরীণ প্রতিফলন</b>" : "প্রতিসরণ কোণ <b>" + r.toFixed(1) + "°</b>") + (n1 > n2 ? " (সংকট কোণ " + (Math.asin(n2 / n1) * 180 / Math.PI).toFixed(1) + "°)" : "");
-      var o = (r === null ? 180 - i : r) * Math.PI / 180, a = i * Math.PI / 180;
-      $("sl").setAttribute("points", (150 - 90 * Math.sin(a)) + "," + (100 - 90 * Math.cos(a)) + " 150,100 " + (150 + 90 * Math.sin(o)) + "," + (100 + 90 * Math.cos(o)));
-    };
-    ["ai", "s1", "s2"].forEach(function (id) { $(id).addEventListener("input", snell); }); snell();
-  }
-  window.addEventListener("resize", draw); draw();
-})();
+(function(){
+var lens=document.querySelector("[data-kind]").dataset.kind==="lens",c=$("c"),type=1,inf=false,scale=null,drag=false;
+function focal(){if(!type)return Infinity;if(!lens)return type*$("R").value/2;var k=($("nl").value/$("nm").value-1)*2/$("R").value*type;return k?1/k:Infinity}
+function draw(){
+ var u=+$("u").value,h=+$("h").value,f=focal();
+ $("Rbox").hidden=!type;$("presets").hidden=!type;
+ if(!(u>0&&h>0&&+$("R").value>0))return;
+ var v=inf?f:solve(u,f),m=inf?0:-v/u,hi=isFinite(v)&&!inf?m*h:0,side=lens?1:-1,a=isFinite(f)?Math.abs(f):20;
+ var s=setup(c),x=s.x;
+ if(!drag||!scale)scale={x:1.15*Math.max(inf?0:u,2.2*a,isFinite(v)?Math.min(Math.abs(v),5*a):0),y:1.4*Math.max(h,Math.min(Math.abs(hi),5*h))};
+ function P(p,q){return[s.w/2+p/scale.x*s.w/2,s.h/2-q/scale.y*s.h/2]}
+ function L(p,q,col,d){path(x,[P(p[0],p[1]),P(q[0],q[1])],col,d)}
+ var X=scale.x,Y=scale.y;
+ L([-X,0],[X,0],"#D1CFC5");L([0,-Y*.85],[0,Y*.85],"#141413");
+ var cx=s.w/2,t=s.h*.075,b=s.h*.925;
+ if(type){x.beginPath();x.setLineDash([]);x.strokeStyle="#141413";
+  if(lens){var e=type>0?0:14,q=type>0?28:-14;[-1,1].forEach(function(k){x.moveTo(cx+k*e,t);x.quadraticCurveTo(cx+k*q,s.h/2,cx+k*e,b)});x.moveTo(cx-e,t);x.lineTo(cx+e,t);x.moveTo(cx-e,b);x.lineTo(cx+e,b)}
+  else{x.moveTo(cx-type*16,t);x.quadraticCurveTo(cx+type*16,s.h/2,cx-type*16,b)}
+  x.stroke();
+  if(isFinite(f))[[1,"F"],[2,lens?"2F":"C"]].forEach(function(n){(lens?[-1,1]:[-type]).forEach(function(k){var p=P(k*n[0]*a,0);x.fillStyle="#5E5D59";x.fillRect(p[0]-2,p[1]-4,4,8);x.fillText(n[1],p[0]-6,p[1]+20)})})}
+ var I=!inf&&isFinite(v)?[side*v,hi]:null;
+ var ys=inf?[h,h/2,-h]:[h,0];if(!inf&&isFinite(f)&&Math.abs(u-f)>.5)ys.push(-h*f/(u-f));
+ ys.forEach(function(y,n){
+  if(Math.abs(y)>Y)return;var col=["#C15F3C","#2E7D6B","#6B5B95"][n],O=[0,y],d;
+  L(inf?[-X,y]:[-u,h],O,col);
+  if(inf){if(isFinite(f)){d=[side*f,-y];if(f<0){L(O,[side*f,0],col,true);d=[-d[0],-d[1]]}}else d=[side,0]}
+  else if(I){d=v>0?[I[0],I[1]-y]:[-I[0],y-I[1]];if(v<0)L(O,I,col,true)}
+  else d=[side*u,-h];
+  var k=X/Math.abs(d[0]);L(O,[d[0]*k,y+d[1]*k],col)});
+ function arrow(p,q,col,t){x.lineWidth=3;L([p,0],[p,q],col);var z=P(p,q),g=q<0?-1:1;x.fillStyle=col;x.beginPath();x.moveTo(z[0],z[1]);x.lineTo(z[0]-6,z[1]+10*g);x.lineTo(z[0]+6,z[1]+10*g);x.fill();x.fillText(t,z[0]+8,z[1]+4);x.lineWidth=2}
+ if(!inf)arrow(-u,h,"#141413","বস্তু");if(I)arrow(I[0],hi,"#A3431F","বিম্ব");
+ var nat=!isFinite(v)?"বিম্ব অসীমে":inf?(v>0?"বাস্তব, বিন্দুবৎ":"অবাস্তব, বিন্দুবৎ"):(v>0?"বাস্তব, উল্টো":"অবাস্তব, সোজা")+(Math.abs(Math.abs(m)-1)<.01?", সমান":Math.abs(m)>1?", বিবর্ধিত":", খর্বিত");
+ var r=[["ফোকাস দূরত্ব f",num(f)+" cm"],["বিম্বের দূরত্ব v",num(v)+" cm"],["বিম্বের দৈর্ঘ্য",isFinite(v)?num(Math.abs(hi))+" cm":"অসীম"],["বিবর্ধন |m|",isFinite(v)?num(Math.abs(m)):"অসীম"],["প্রকৃতি",nat]];
+ if(lens)r.push(["ক্ষমতা P",num(isFinite(f)?100/f:0)+" D"]);cards(r);
+ var H=+$("H").value,o=[];
+ if(H>0)[[-1,"বাস্তব উল্টো"],[1,"অবাস্তব সোজা"]].forEach(function(k){var M=k[0]*H/h,z=isFinite(f)?objectFor(f,M):0;if(z>0)o.push(k[1]+" বিম্ব: u = "+num(z)+" cm")});
+ $("inv").textContent=o.join(" | ")||(!isFinite(f)&&H===h?"যেকোনো দূরত্বে (অবাস্তব, সমান)":"এই দৈর্ঘ্যের বিম্ব সম্ভব নয়।")}
+function press(el){document.querySelectorAll("#presets button").forEach(function(b){b.setAttribute("aria-pressed",b===el)})}
+document.querySelectorAll("#types button").forEach(function(b){b.onclick=function(){type=+b.dataset.v;inf=false;press();document.querySelectorAll("#types button").forEach(function(o){o.setAttribute("aria-pressed",o===b)});draw()}});
+document.querySelectorAll("#presets button").forEach(function(b){b.onclick=function(){inf=b.dataset.p==="inf";var f=Math.abs(focal());if(!isFinite(f))return;if(!inf)$("u").value=+(f*b.dataset.p).toFixed(6);press(b);draw()}});
+document.querySelectorAll("input,select").forEach(function(e){e.oninput=function(){if(e.id!=="H"&&e.id!=="h"){inf=false;press()}draw()}});
+function move(e){if(!drag)return;var r=c.getBoundingClientRect(),p=((e.clientX-r.left)/r.width*2-1)*scale.x;$("u").value=Math.max(1,Math.round(-p));inf=false;press();draw()}
+c.onpointerdown=function(e){drag=true;c.setPointerCapture(e.pointerId)};c.onpointermove=move;c.onpointerup=c.onpointercancel=function(){drag=false;draw()};
+window.onresize=draw;draw()})();
